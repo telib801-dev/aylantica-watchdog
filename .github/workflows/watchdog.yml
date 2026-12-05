@@ -47,3 +47,6 @@ jobs:
           WATCHDOG_BOT_TOKEN: ${{ secrets.WATCHDOG_BOT_TOKEN }}
           WATCHDOG_CHAT_ID: ${{ secrets.WATCHDOG_CHAT_ID }}
           SELFTEST: ${{ inputs.selftest && '1' || '0' }}
+
+# v4.75-фин: пере-пуш для регистрации расписания GitHub (новые cron могут
+# подхватываться с задержкой; touch-приём из практики GH Actions)
