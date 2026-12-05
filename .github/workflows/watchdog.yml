@@ -1,0 +1,49 @@
+# Aylantica v4.75 — WATCHDOG СНАРУЖИ (§72 «НАБЛЮДАТЕЛЬ СНАРУЖИ»).
+#
+# 🔴 Живёт ВНЕ Vercel: переживает отказ/паузу прода, алертит напрямую
+# в Telegram Bot API. Прецеденты v4.63.1/v4.66/v4.74: канарейки на
+# проде умирали вместе с продом — о простое узнавали случайно.
+#
+# Квота: публичный репо → GitHub Actions бесплатны безлимитно
+# (приватный позволил бы лишь */30 в 2,000 мин/мес). Прогон ~15 с,
+# биллинг округляет до 1 мин → 288 мин/сутки бесплатно.
+#
+# Состояние дедупа — actions/cache (НЕ прод-БД): кэш уникальным ключом
+# на каждый прогон, restore-keys подбирает самый свежий. Best-effort:
+# при потере кэша возможен повторный алерт эпизода (документировано).
+name: watchdog
+
+on:
+  schedule:
+    # */5 — минимум GitHub; при пиковой нагрузке возможны задержки.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    inputs:
+      selftest:
+        description: "Live-доказательство: добавить подложную падающую поверхность (реальный алерт с меткой [ТЕСТ])"
+        type: boolean
+        default: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Состояние дедупа (кэш workflow, НЕ прод-БД)
+        uses: actions/cache@v4
+        with:
+          path: .watchdog-state
+          key: watchdog-state-${{ github.run_id }}
+          restore-keys: watchdog-state-
+
+      - name: Проверка прода (3 лёгких GET + маркер DOM) и алерт напрямую Bot API
+        run: node probe.mjs
+        env:
+          PROD_BASE: ${{ vars.PROD_BASE }}
+          WATCHDOG_BOT_TOKEN: ${{ secrets.WATCHDOG_BOT_TOKEN }}
+          WATCHDOG_CHAT_ID: ${{ secrets.WATCHDOG_CHAT_ID }}
+          SELFTEST: ${{ inputs.selftest && '1' || '0' }}
