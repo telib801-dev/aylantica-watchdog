@@ -1,0 +1,35 @@
+# Aylantica v4.75 — keepalive расписания watchdog.
+#
+# GitHub автоматически отключает scheduled-workflows в репозитории
+# БЕЗ активности 60 дней. Этот репо — только watchdog, коммиты редкие;
+# keepalive раз в месяц делает пустой коммит, если последний старше
+# 50 дней → окно авточисключения не наступает.
+name: keepalive
+
+on:
+  schedule:
+    - cron: "7 3 1 * *" # 1-го числа, 03:07 UTC
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Пустой коммит при возрасте ≥50 дней
+        run: |
+          LAST=$(git log -1 --format=%ct)
+          NOW=$(date +%s)
+          AGE=$(( (NOW - LAST) / 86400 ))
+          echo "возраст последнего коммита: ${AGE} дней"
+          if [ "$AGE" -ge 50 ]; then
+            git config user.name "watchdog-keepalive"
+            git config user.email "actions@users.noreply.github.com"
+            git commit --allow-empty -m "keepalive: анти-автоотключение расписания (60 дней GitHub)"
+            git push
+          else
+            echo "моложе 50 дней — коммит не нужен"
+          fi
