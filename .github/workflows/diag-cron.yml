@@ -1,9 +1,0 @@
-name: diag-cron
-on:
-  schedule:
-    - cron: "* * * * *"
-jobs:
-  ping:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "diag tick $(date -u +%H:%M:%SZ)"
